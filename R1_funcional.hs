@@ -123,3 +123,103 @@ Definir la lista infinita paresDeNat::[(Int,Int)], que contenga todos los pares 
 paresDeNat :: [(Int,Int)]
 paresDeNat = [(x,s-x) | s <-[0..], x <- [0..s]]
 
+{-- Ejercicio 5
+Una tripla pitagórica es una tripla (a, b, c) de enteros positivos tal que: a^2 + b^2 = c^2
+La siguiente expresión intenta ser una definición de una lista (infinita) de triplas pitagóricas
+
+pitagóricas :: [(Integer, Integer, Integer)]
+pitagóricas = [(a, b, c) | a <- [1..], b <-[1..], c <- [1..], a^2 + b^2 == c^2]
+Explicar por qué esta definición no es útil. Dar una definición mejor
+--}
+{--
+RTA:
+La definicion no es util porque diverge al quedarse atrapada buscando infinitamente en el último generador sin éxito.
+La solución correcta es acotar los generadores internos (como a y b) usando el generador externo (c) para garantizar que cada paso de búsqueda sea finito
+
+pitagóricas :: [(Integer, Integer, Integer)]
+pitagóricas = [(a, b, c) | c <- [1..], a <- [1..c], b <-[1..c], a^2 + b^2 == c^2]
+-- De la ultima condicion sabemos matematicamente que los resultados que buscamos son del estilo: a < c y b < c por eso podemos acortar
+--}
+
+
+
+{-- Ejercicio 6 ⋆
+Escribir la función listasQueSuman :: Int -> [[Int]] que, dado un número natural n, devuelve todas las
+listas de enteros positivos (es decir, mayores o iguales que 1) cuya suma sea n. Para este ejercicio se permite
+usar recursión explícita. Pensar por qué la recursón utilizada no es estructural. (Este ejercicio no es de
+generación infinita, pero puede ser útil para otras funciones que generen listas infinitas de listas)
+
+listasQueSuman 3
+[3] 
+ [2,1] [1,2]
+  [1,1,1]
+
+listasQueSuman 4
+[4]
+ [1,3] [2,2] [3,1]
+  [1,1,2] [1,2,1] [2,1,1]
+   [1,1,1,1]
+
+listasQueSuman 5
+[5]
+ [1,4] [2,3] [3,2] [4,1] 
+  [1,2,2] [2,1,2] [2,2,1] [1,1,3] [1,3,1] [3,1,1]
+   [1,1,1,2] [1,1,2,1] [1,2,1,1] [2,1,1,1]
+    [1,1,1,1,1]
+--}
+
+listasQueSuman :: Int -> [[Int]]
+listasQueSuman 0 = [[]]
+listasQueSuman n = [x : xs | x <- [1..n], xs <- listasQueSuman (n - x)]
+
+
+{-- Ejercicio 7 ⋆
+Definir en Haskell una lista que contenga todas las listas finitas de enteros positivos (esto es, con elementos mayores o iguales que 1)
+--}
+
+listaDeListasPositivos :: [[Int]]
+listaDeListasPositivos = [lista | n <- [1..], lista <- listasQueSuman n]
+
+
+-- *********************ESQUEMAS DE RECURSION*********************
+{-- Ejercicio 8 - 
+
+    -- i. Definir utilizando map y filter:
+    a) Una función que dada una lista de palabras devuelve una lista con aquellas que tienen menos de 5 letras.
+    b) Una función que dada una lista de notas devuelve una lista de booleanos que indiquen si la nota está aprobada (es mayor a 6).
+    c) Una función que dada una lista de números devuelve una lista que contiene solo los números pares elevados al cuadrado
+--}
+
+
+menosDeCinco :: [[Char]] -> [[Char]]
+menosDeCinco = filter (menoresDeCinco)
+
+menoresDeCinco :: [a] -> Bool
+menoresDeCinco lista = length lista < 5
+
+menosDeCincoOPTIMA :: [[Char]] -> [[Char]]
+menosDeCincoOPTIMA = filter (\x -> length x < 5)
+
+aprobados :: [Int] -> [Bool]
+aprobados = map (>6)
+
+paresPorDos :: [Int] -> [Int]
+paresPorDos = map (^2) . (filter even)
+
+{--
+ii. Redefinir usando foldr las funciones sum, elem, (++), filter y map.
+--}
+sumaF :: Num a => [a] -> a
+sumaF = foldr (+) 0
+
+elemF :: Eq a => a -> [a] -> Bool
+elemF e = foldr (\x rec -> e == x || rec) False
+
+concatF :: [a] -> [a] -> [a]
+concatF xs ys = foldr (\x acc -> x : acc) ys xs
+
+filterFolder :: (a -> Bool) -> [a] -> [a]
+filterFolder p = foldr (\x rec -> if p x then x : rec else rec) []
+
+mapFolder :: (a -> b) -> [a] -> [b]
+mapFolder f = foldr (\x rec -> f x : rec) []
