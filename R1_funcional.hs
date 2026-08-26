@@ -223,3 +223,80 @@ filterFolder p = foldr (\x rec -> if p x then x : rec else rec) []
 
 mapFolder :: (a -> b) -> [a] -> [b]
 mapFolder f = foldr (\x rec -> f x : rec) []
+
+{--
+iii. Definir la función mejorSegún :: (a -> a -> Bool) -> [a] -> a, que devuelve el máximo elemento de la lista según una función de comparación, utilizando foldr1. 
+Por ejemplo, maximum = mejorSegún (>).
+--}
+
+mejorSegun :: (a -> a -> Bool) -> [a] -> a
+mejorSegun esMejor [x] = x
+mejorSegun esMejor (x : xs) = 
+    if esMejor x (mejorSegun esMejor xs)
+    then x
+    else mejorSegun esMejor xs
+
+
+mejorSegun2 :: (a -> a -> Bool) -> [a] -> a
+mejorSegun2 p = foldr1 (\x res -> if p x res then x else res) 
+
+{--
+iv. Definir la función sumasParciales :: Num a => [a] -> [a], que dada una lista de números devuelve otra de la misma longitud,
+que tiene en cada posición la suma parcial de los elementos de la lista original desde la cabeza hasta la posición actual. 
+Por ejemplo, sumasParciales [1,4,-1,0,5] ❀ [1,5,4,4,9].
+--}
+
+sumasParciales :: Num a => [a] -> [a]
+sumasParciales [] = []
+sumasParciales (x:xs) = x : sumasParciales (sumarPrimero x xs)
+
+sumarPrimero :: Num a => a -> [a] -> [a]
+sumarPrimero n [] = []
+sumarPrimero n (x:xs) = n+x : xs
+
+sumasParciales2 :: Num a => [a] -> [a]
+sumasParciales2 lista = sumarAnterior 0 lista
+    where 
+        sumarAnterior ::  Num a => a -> [a] -> [a]
+        sumarAnterior _ [] = []
+        sumarAnterior n (x:xs) = n+x : (sumarAnterior (n+x) xs)
+
+sumasParcialesFoldR :: Num a => [a] -> [a]
+sumasParcialesFoldR = foldr (\x acc -> x : map (+x) acc) []
+{--
+sumasParcialesFoldR [1,4,-1,0,5]
+Caso Base: []
+Paso 1 (x = 5, acc = [])            => 5 : map (+5) []                      -> [5]
+Paso 2 (x = 0, acc = [5])           =>  0 : map (+0) [5]  -> [0, 0+5]       -> [0,5]
+Paso 3 (x = -1, acc = [0, 5])       => (-1) : map (+(-1)) [0,5]             -> [-1, -1, 4]
+Paso 4 (x = 4, acc = [-1, -1, 4])   => 4 : map (+4) [-1, -1, 4]             -> [4, 3, 3, 8]
+Paso 5 (x = 1, acc = [4, 3, 3, 8])  => 1 : map (+1) [4, 3, 3, 8]            -> [1, 5, 4, 4, 9]
+--}
+
+{--
+v. Definir la función sumaAlt, que realiza la suma alternada de los elementos de una lista. 
+Es decir, da como resultado: el primer elemento, menos el segundo, más el tercero, menos el cuarto, etc. Usar foldr.
+--}
+sumaAlt :: Num a => [a] -> a
+sumaAlt [] = 0
+sumaAlt (x:xs) = x + sumaAlt (map (*(-1)) xs)
+
+sumaAltF :: Num a => [a] -> a
+sumaAltF = foldr (\x acc -> x - acc) 0
+
+sumaAltF2 :: Num a => [a] -> a
+sumaAltF2 = foldr (-) 0
+
+{--
+vi. Hacer lo mismo que en el punto anterior, pero en sentido inverso (el último elemento menos el anteúltimo,
+etc.). Pensar qué esquema de recursión conviene usar en este caso
+--}
+
+sumaAltInverso :: Num a => [a] -> a
+sumaAltInverso = sumaAltF . reverse
+
+sumaAltInverso2 :: Num a => [a] -> a
+sumaAltInverso2 = foldl (\acc x -> x - acc) 0
+
+sumaAltInverso3 :: Num a => [a] -> a
+sumaAltInverso3 = foldl (flip (-)) 0
