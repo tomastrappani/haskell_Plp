@@ -300,3 +300,25 @@ sumaAltInverso2 = foldl (\acc x -> x - acc) 0
 
 sumaAltInverso3 :: Num a => [a] -> a
 sumaAltInverso3 = foldl (flip (-)) 0
+
+{--
+vii. Definir la función componerTodas que, dada una lista de funciones, devuelve la composición de todas ellas. 
+Ejemplo: componerTodas [flip mod 2, (+1), (*3)] ❀ 1
+--}
+componerTodas :: [a->a] -> (a -> a)
+componerTodas = foldr (.) (id)
+
+{-- Ejercicio 9
+i. Definir la función permutaciones :: [a] -> [[a]], que dada una lista devuelve todas sus permutaciones. 
+Se recomienda utilizar concatMap :: (a -> [b]) -> [a] -> [b], y también take y drop.
+--}
+insertarEnTodas :: a -> [a] -> [[a]]
+insertarEnTodas x ys = map (\n -> take n ys ++ [x] ++ drop n ys) indices
+    where indices = [0..length ys]
+
+permutaciones :: [a] -> [[a]]
+permutaciones [] = [[]]
+permutaciones (x:xs) = concatMap (insertarEnTodas x) (permutaciones xs)
+
+permutaciones2 :: [a] -> [[a]]
+permutaciones2 = foldr (concatMap . insertarEnTodas) [[]]
