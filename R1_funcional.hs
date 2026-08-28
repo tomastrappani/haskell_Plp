@@ -322,3 +322,30 @@ permutaciones (x:xs) = concatMap (insertarEnTodas x) (permutaciones xs)
 
 permutaciones2 :: [a] -> [[a]]
 permutaciones2 = foldr (concatMap . insertarEnTodas) [[]]
+
+{--
+ii. Definir la función partes, que recibe una lista L y devuelve la lista de todas las listas formadas por los mismos elementos de L, en su mismo orden de aparición.
+Ejemplo: partes [5, 1, 2] → [[], [5], [1], [2], [5, 1], [5, 2], [1, 2], [5, 1, 2]] (en algún orden).
+--}
+
+partes :: [Int] -> [[Int]]
+partes [] = [[]]
+partes (x:xs) = partes xs ++ map (x:) (partes xs)
+
+partes2 :: [Int] -> [[Int]]
+partes2 = foldr (\x rec -> rec ++ map (x:) rec) [[]]
+
+{--
+iii. Definir la función prefijos, que dada una lista, devuelve todos sus prefijos.
+Ejemplo: prefijos [5, 1, 2] → [[], [5], [5, 1], [5, 1, 2]]
+--}
+
+prefijos :: [a] -> [[a]]
+prefijos []     = [[]]
+prefijos (x:xs) = [] : map (x:) (prefijos xs)
+
+prefijos2 :: [a] -> [[a]]
+prefijos2 xs = map (\n -> take n xs) [0..length xs]
+
+prefijos3 :: [a] -> [[a]]
+prefijos3 = foldr (\x rec -> [] : map (x:) rec) [[]]
