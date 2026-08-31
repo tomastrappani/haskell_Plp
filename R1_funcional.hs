@@ -1,3 +1,5 @@
+import Data.List (nub) -- Ejercicio 9.iv 
+
 {--
 -- Ej 1 Considerar las siguientes definiciones de funciones:
 
@@ -349,3 +351,95 @@ prefijos2 xs = map (\n -> take n xs) [0..length xs]
 
 prefijos3 :: [a] -> [[a]]
 prefijos3 = foldr (\x rec -> [] : map (x:) rec) [[]]
+
+{--
+iv. Definir la función sublistas que, dada una lista, devuelve todas sus sublistas (listas de elementos que aparecen consecutivos en la lista original).
+Ejemplo: sublistas [5, 1, 2] → [[], [5], [1], [2], [5, 1], [1, 2], [5, 1, 2]] (en algún orden).
+
+PISTA: La clave del ejercicio es esta: toda sublista consecutiva de una lista es un prefijo de alguno de sus sufijos.
+Si generás todos los sufijos, y de cada uno generás todos sus prefijos, vas a obtener todas las sublistas posibles
+--}
+sufijos :: [a] -> [[a]]
+sufijos []     = [[]]
+sufijos (x:xs) = (x:xs) : sufijos xs
+
+
+sublistas :: Eq a => [a] -> [[a]]
+sublistas xs = nub subListasRepetidas
+    where subListasRepetidas = concatMap prefijos (sufijos xs)
+
+
+
+
+{-- Ejercicio 10 ⋆
+El siguiente esquema captura la recursión primitiva sobre listas.
+recr :: (a -> [a] -> b -> b) -> b -> [a] -> b
+recr _ z [] = z
+recr f z (x : xs) = f x xs (recr f z xs)
+
+a. Definir la función sacarUna :: Eq a => a -> [a] -> [a], que dados un elemento y una lista devuelve
+el resultado de eliminar de la lista la primera aparición del elemento (si está presente).
+b. Explicar por qué el esquema de recursión estructural (foldr) no es adecuado para implementar la función sacarUna del punto anterior.
+c. Definir la función insertarOrdenado :: Ord a => a -> [a] -> [a] 
+que inserta un elemento en una lista ordenada (de manera creciente), de manera que se preserva el ordenamiento.
+--}
+
+recr :: (a -> [a] -> b -> b) -> b -> [a] -> b
+recr _ z [] = z
+recr f z (x : xs) = f x xs (recr f z xs)
+
+sacarUna :: Eq a => a -> [a] -> [a]
+sacarUna e = recr (\x xs rec -> if x == e then xs else x : rec ) [] 
+-- Foldr NO es adecuado ya que recr tiene la posibilidad de acceder a la cola "xs" sin procesar la funcion f (en este caso de comparar y eliminar)
+-- por ende foldr NO tiene esa posbilidad y unicamente le aplicaria la "propiedad f" a toda la cola (en este caso eliminando TODAS las apariciones tal que e==x)
+
+insertarOrdenado :: Ord a => a -> [a] -> [a] 
+insertarOrdenado elemento = recr (\x xs rec -> 
+                                            if elemento > x 
+                                            then x:rec
+                                            else elemento:x:xs) [elemento]
+
+
+{-- Ejercicio 11 ⋆
+Indicar qué tipo de recursión se utiliza en cada una de las siguientes definiciones. 
+Para los esquemas estructural y primitivo reescribir utilizando recr y foldr
+
+elementosEnPosicionesPares :: [a] -> [a]
+elementosEnPosicionesPares [] = []
+elementosEnPosicionesPares (x:xs) = if null xs
+                                    then [x]
+                                    else x : elementosEnPosicionesPares (tail xs)
+elementosEnPosicionesPares - RECURSION GLOBAL ya que usa "tail xs" en la recursion saltea una subestructura intermedia - no podemos usar ni foldr ni recr
+
+entrelazar :: [a] -> [a] -> [a]
+entrelazar [] = id
+entrelazar (x:xs) = \ys -> if null ys
+                            then x : entrelazar xs []
+                            else x : head ys : entrelazar xs (tail ys)
+entrelazar - RECURSION ESTRUCTURAL SOBRE (X:XS) - usamos foldr
+entrelazar = foldr (\x rec -> \ys -> if null ys 
+                                     then x:rec [] 
+                                     else x: head ys: rec (tail ys)) id
+
+slowSort :: Ord a => [a] -> [a]
+slowSort [] = []
+slowSort (p:xs) = slowSort menores ++ [p] ++ slowSort mayores
+                    where menores = [x | x <- xs, x <= p]
+                    mayores = [x | x <- xs, x > p]
+slowSort - RECURSION GLOBAL ya que trabajamos sobre la lista completa para dividirla y luego hacemos las recursiones en las partes de menores y mayores
+
+sufijos :: [a] -> [[a]]
+sufijos [] = [[]]
+sufijos (x:xs) = (x:xs) : sufijos xs
+sufijos - RECURSION PRIMITIVA - usamos a xs fuera de la recursion de sufijos - usariamos recr
+sufijos = recr (\x xs rec -> (x:xs) : rec) [[]]
+
+
+miScanr :: (a -> b -> b) -> b -> [a] -> [b]
+miScanr f n [] = [n]
+miScanr f n (x:xs) = let (y:ys) = miScanr f n xs
+                                  in (f x y) : (y:ys)
+miScanr - RECURSION ESTRUCTURAL - Usamos foldr
+miScanr f n = foldr (\x rec -> let (y:ys) = rec in (f x y) : (y:ys)) [n]
+
+--}
