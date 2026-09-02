@@ -55,11 +55,11 @@ flipRaro = flip flip
     -- ii. Definir la función uncurry, que dada una función currificada de dos argumentos, devuelve su versión no currificada equivalente. Es la inversa de la anterior.
     -- iii. ¿Se podría definir una función curryN, que tome una función de un número arbitrario de argumentos y devuelva su versión currificada?
 --}
-curry :: ((a, b) -> c) -> a -> b -> c
-curry f = \x -> \y -> f (x, y)
+curry2 :: ((a, b) -> c) -> a -> b -> c
+curry2 f = \x -> \y -> f (x, y)
 
-uncurry :: (a -> b -> c) ->  ((a, b) -> c)
-uncurry f = \(x, y) -> f x y
+uncurry2 :: (a -> b -> c) ->  ((a, b) -> c)
+uncurry2 f = \(x, y) -> f x y
 -- No se puede hacer una funcion curryN en Haskell todo debe tener un tipo exacto conocido en tiempo de compilación
 
 
@@ -443,3 +443,221 @@ miScanr - RECURSION ESTRUCTURAL - Usamos foldr
 miScanr f n = foldr (\x rec -> let (y:ys) = rec in (f x y) : (y:ys)) [n]
 
 --}
+
+
+{-- Ejercicio 12 ⋆
+Definir las siguientes funciones para trabajar sobre listas, y dar su tipo. Todas ellas deben poder aplicarse a listas finitas e infinitas.
+
+i. mapPares, una versión de map que toma una función currificada de dos argumentos y una lista de pares
+de valores, y devuelve la lista de aplicaciones de la función a cada par. Pista: recordar curry y uncurry
+
+ii. armarPares, que dadas dos listas arma una lista de pares que contiene, en cada posición, el elemento
+correspondiente a esa posición en cada una de las listas. Si una de las listas es más larga que la otra,
+ignorar los elementos que sobran (el resultado tendrá la longitud de la lista más corta). Esta función en
+Haskell se llama zip. Pista: aprovechar la currificación y utilizar evaluación parcial.
+
+iii. mapDoble, una variante de mapPares, que toma una función currificada de dos argumentos y dos listas
+(de igual longitud), y devuelve una lista de aplicaciones de la función a cada elemento correspondiente de
+las dos listas. Esta función en Haskell se llama zipWith.
+--}
+
+mapPares :: (a -> b -> c) -> [(a, b)] -> [c]
+mapPares f = map (uncurry f)
+-- uncurry f :: (a, b) -> c
+-- map (uncurry f) :: [(a,b)] -> [c] 
+
+armarPares :: [a] -> [b] -> [(a,b)]
+armarPares [] _ = []
+armarPares _ [] = []
+armarPares (x:xs) (y:ys) = (x,y) : armarPares xs ys
+
+mapDoble :: (a -> b -> c) -> [a] -> [b] -> [c]
+mapDoble f xs ys = mapPares f (armarPares xs ys)
+
+{-- Ejercicio 13
+
+i. Escribir la función sumaMat, que representa la suma de matrices, usando zipWith. Representaremos una
+matriz como la lista de sus filas. Esto quiere decir que cada matriz será una lista finita de listas finitas,
+todas de la misma longitud, con elementos enteros. Recordamos que la suma de matrices se define como
+la suma celda a celda. Asumir que las dos matrices a sumar están bien formadas y tienen las mismas dimensiones.
+sumaMat :: [[Int]] -> [[Int]] -> [[Int]]
+
+ii. Escribir la función trasponer, que, dada una matriz como las del ítem i, devuelva su traspuesta. Es decir,
+en la posición i, j del resultado está el contenido de la posición j, i de la matriz original. Notar que si la
+entrada es una lista de N listas, todas de longitud M, la salida debe tener M listas, todas de longitud N.
+trasponer :: [[Int]] -> [[Int]]
+--}
+
+sumaMat :: [[Int]] -> [[Int]] -> [[Int]]
+sumaMat = zipWith (zipWith (+))
+
+trasponer :: [[Int]] -> [[Int]]
+trasponer []     = []
+trasponer (f:fs) = zipWith (:) f (trasponer fs)
+
+-- *********************OTRAS ESTRUCTURAS*********************
+
+{--Ejercicio 14 ⋆
+
+i. Definir y dar el tipo del esquema de recursión foldNat sobre los naturales. Utilizar el tipo Integer de
+Haskell (la función va a estar definida sólo para los enteros mayores o iguales que 0).
+
+ii. Utilizando foldNat, definir la función potencia.
+--}
+
+foldNat :: (a -> a) -> a -> Int -> a
+foldNat fSucesor fZero entrada = case entrada of 
+                                    0 -> fZero
+                                    n -> fSucesor (foldNat fSucesor fZero (n-1))
+
+potenciaNat :: Int -> Int -> Int
+potenciaNat base = foldNat (base *) 1
+
+
+{--Ejercicio 15
+
+i. Definir la función genLista :: a -> (a -> a) -> Integer -> [a], que genera una lista de una cantidad dada de elementos, 
+a partir de un elemento inicial y de una función de incremento entre los elementosde la lista. 
+Dicha función de incremento, dado un elemento de la lista, devuelve el elemento siguiente.
+
+ii. Usando genLista, definir la función desdeHasta, que dado un par de números (el primero menor que el
+segundo), devuelve una lista de números consecutivos desde el primero hasta el segundo.
+--}
+
+
+genLista :: a -> (a -> a) -> Int -> [a]
+genLista inicial f n | n <= 0    = []
+                     | otherwise = inicial : genLista (f inicial) f (n-1)
+
+genListaIterada :: a -> (a -> a) -> Int -> [a]
+genListaIterada inicial f n = take n (iterate f inicial)
+-- iterate :: (a -> a) -> a -> [a]
+-- funciona asi: iterate f x = x : iterate f (f x)
+-- definicion: creates an infinite list where the first item is calculated by applying the function on the secod argument
+desdeHasta :: (Int, Int) -> [Int]
+desdeHasta (desde, hasta) = genLista desde (+1) (hasta-desde+1)
+
+-- Probando con los tipos inductivos Naturales podemos usar folds
+data Naturales = Zero | Suc Naturales
+
+foldNaturales :: a -> 
+                (a -> a) ->
+                Naturales ->
+                a
+foldNaturales fZero fSucesor n = case n of 
+                                    Zero -> fZero
+                                    Suc m -> fSucesor (foldNaturales fZero fSucesor m)
+
+
+
+genListaFNats :: a -> (a -> a) -> Naturales -> [a]
+genListaFNats inicial f n = genListaFNatsAux n f inicial
+
+genListaFNatsAux :: Naturales -> (a -> a) -> (a -> [a])
+genListaFNatsAux num f = foldNaturales (const []) (\rec inicial -> inicial : rec (f inicial)) num
+
+intToNat :: Int -> Naturales
+intToNat n | n <= 0    = Zero
+           | otherwise = Suc (intToNat (n - 1))
+
+desdeHastaNats :: (Int, Int) -> [Int]
+desdeHastaNats (desde, hasta) = genListaFNats desde (+1) (intToNat (hasta - desde + 1)) 
+-- genListaFNats recibe:
+-- primerElemento Int desde
+-- funcionCrecimiento para los Ints
+-- cantidadRepeticiones en Naturales para recursionar la cantidad de veces pedidas
+
+{-- Ejercicio 16 - Polinomio
+Definir el esquema de recursión estructural para el siguiente tipo:
+data Polinomio a =  X
+                    | Cte a
+                    | Suma (Polinomio a) (Polinomio a)
+                    | Prod (Polinomio a) (Polinomio a)
+Luego usar el esquema definido para escribir la función evaluar :: Num a => a -> Polinomio a -> a
+que, dado un número y un polinomio, devuelve el resultado de evaluar el polinomio dado en el número dado.
+--}
+
+data Polinomio a =  X
+                    | Cte a
+                    | Suma (Polinomio a) (Polinomio a)
+                    | Prod (Polinomio a) (Polinomio a)
+                    deriving Show
+
+foldPoli :: b ->                    -- Caso X                   - Base
+            (a -> b) ->             -- Caso Cte a               - Base
+            (b -> b -> b) ->        -- Caso Suma Poli Poli      - Recursivo
+            (b -> b -> b) ->        -- Caso Prod Poli Poli      - Recursivo
+            Polinomio a ->          -- Tipo de dato inductivo a aplicar funcion
+            b                       -- Devuelve un tipo de dato final b despues de aplicar las funciones
+foldPoli fX fCte fSuma fProd casos = case casos of 
+                                            X            -> fX
+                                            (Cte input)  -> fCte input 
+                                            (Suma p1 p2) -> fSuma (rec p1) (rec p2)
+                                            (Prod p1 p2) -> fProd (rec p1) (rec p2)
+                                            where rec = foldPoli fX fCte fSuma fProd
+
+evaluar :: Num a => a -> Polinomio a -> a
+evaluar num = foldPoli num id (+) (*)
+
+--evaluar :: Num a => a -> Polinomio a -> a
+--evaluar e X       = e
+--evaluar e (Cte b) = b
+--evaluar e (Suma p1 p2) = (evaluar e p1) + (evaluar e p2)
+--evaluar e (Prod p1 p2) = (evaluar e p1) * (evaluar e p2)
+--  evaluar 3 (Prod (Suma X (Cte 2)) (Cte 4))   -- 20
+--  evaluar 0 (Prod (Suma X (Cte 2)) (Cte 4))   -- 8
+
+
+{-- Ejercicio 17 ⋆
+Considerar el siguiente tipo, que representa a los árboles binarios:
+data AB a = Nil | Bin (AB a) a (AB a)
+
+i. Usando recursión explícita, definir los esquemas de recursión estructural (foldAB) y primitiva (recAB), y dar sus tipos.
+
+ii. Definir las funciones esNil, altura y cantNodos (para esNil puede utilizarse case en lugar de foldAB o recAB).
+
+iii. Definir la función mejorSegún :: (a -> a -> Bool) -> AB a -> a, análoga a la del ejercicio 8, para árboles.
+Se recomienda definir una función auxiliar para comparar la raíz con un posible resultado de la recursión para un árbol que puede o no ser Nil.
+
+iv. Definir la función esABB :: Ord a => AB a -> Bool que chequea si un árbol es un árbol binario de búsqueda.
+Recordar que, en un árbol binario de búsqueda, el valor de un nodo es mayor o igual que los valores que
+aparecen en el subárbol izquierdo y es estrictamente menor que los valores que aparecen en el subárbol derecho.
+
+v. Justificar la elección de los esquemas de recursión utilizados para los tres puntos anteriores.
+--}
+
+data AB a = Nil | Bin (AB a) a (AB a)
+
+foldAB ::   b ->
+            (b -> a -> b -> b) ->
+            AB a ->
+            b
+foldAB fNil fBin arbol = case arbol of
+                                Nil         -> fNil
+                                Bin i r d   -> fBin (rec i) r (rec d)
+                        where rec = foldAB fNil fBin
+
+recrAB ::   b ->                                             -- caso Base
+            (AB a -> b -> a -> AB a -> b -> b) ->            -- AB a (árbol izq original) -> b (rec izq) -> a (raíz) -> AB a (árbol der original) -> b (resumen der.) -----> b (resultado final)
+            AB a ->
+            b
+recrAB fNil fBin arbol = case arbol of
+                                Nil         -> fNil
+                                Bin i r d   -> fBin i (rec i) r d (rec d)
+                        where rec = recrAB fNil fBin
+
+esNilBasico :: AB a -> Bool
+esNilBasico arbol = case arbol of 
+                    Nil         -> True
+                    Bin _ _ _   -> False
+
+esNil :: AB a -> Bool
+esNil = foldAB True (\_ _ _ -> False)
+
+altura :: AB a -> Int
+altura = foldAB 0 (\reci _ recd -> 1 + max reci recd)
+
+cantNodos :: AB a -> Int
+cantNodos = foldAB 0 (\reci _ recd -> 1 + reci + recd)
+
+
