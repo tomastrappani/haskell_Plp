@@ -626,7 +626,7 @@ aparecen en el subárbol izquierdo y es estrictamente menor que los valores que 
 v. Justificar la elección de los esquemas de recursión utilizados para los tres puntos anteriores.
 --}
 
-data AB a = Nil | Bin (AB a) a (AB a)
+data AB a = Nil | Bin (AB a) a (AB a) deriving Show
 
 foldAB ::   b ->
             (b -> a -> b -> b) ->
@@ -661,3 +661,163 @@ cantNodos :: AB a -> Int
 cantNodos = foldAB 0 (\reci _ recd -> 1 + reci + recd)
 
 
+mejorEntreAB :: (a -> a -> Bool) -> a -> Maybe a -> a
+mejorEntreAB f x Nothing  = x                         
+mejorEntreAB f x (Just y) = if f x y then x else y     
+
+mejorSegunAB :: (a -> a -> Bool) -> AB a -> a
+mejorSegunAB f arbol = case foldAB Nothing fBin arbol of
+                        Nothing -> error "mejorSegún: árbol vacío"
+                        Just x  -> x
+  where
+    fBin ri r rd = Just (mejorEntreAB f (mejorEntreAB f r ri) rd)
+
+
+inOrder :: AB a -> [a]
+inOrder = foldAB [] (\ri r rd -> ri ++ [r] ++ rd)
+
+listaOrdenada :: Ord a => [a] -> Bool
+listaOrdenada [] = True
+listaOrdenada (x:[]) = True
+listaOrdenada (x:y:xs) | x > y = False
+                       | otherwise = listaOrdenada (y:xs)
+
+esABBListado :: Ord a => AB a -> Bool
+esABBListado = listaOrdenada . inOrder 
+
+-- Con esquemas de recursion usamos recr porque necesitamos chequear con la subestructura sin recursionar
+-- basicamente necesitarmos que nuestra raiz chequee que sea mayor que el lado izquierdo y menor que el lado derecho
+-- luego recursionamos para chequear que se cumple para los subarboles
+esABB :: Ord a => AB a -> Bool
+esABB = recrAB True fBin 
+    where fBin i ri r d rd = ri && rd && todos (<= r) i && todos (> r) d
+
+todos :: (a -> Bool) -> AB a -> Bool
+todos p = foldAB True (\pi x pd -> p x && pi && pd)
+
+{-- Ejercicio 18
+Dado el tipo AB a del ejercicio 17:
+i. Definir las funciones ramas (caminos desde la raíz hasta las hojas), cantHojas y espejo.
+
+ii. Definir la función mismaEstructura :: AB a -> AB b -> Bool que, dados dos árboles, 
+indica si éstos tienen la misma forma, independientemente del contenido de sus nodos. 
+Pista: usar evaluación parcial y recordar el ejercicio 12
+--}
+ramas :: AB a -> [[a]]
+ramas = foldAB [] fBin
+  where
+    fBin ri r rd = 
+        if null ri && null rd 
+        then [[r]]                    
+        else map (r:) (ri ++ rd)
+
+cantHojas :: AB a -> Int
+cantHojas = foldAB 0 (\ri _ rd -> if ri == 0 && rd == 0 then 1 else ri + rd)
+
+espejo :: AB a -> AB a
+espejo = foldAB Nil (\ri r rd -> Bin rd r ri)
+
+mismaEstructura :: AB a -> AB b -> Bool
+mismaEstructura = foldAB fNil fBin 
+    where
+        fNil arbol2 = case arbol2 of
+                            Nil         -> True
+                            Bin _ _ _   -> False
+        fBin ri _ rd = \arbol2 -> case arbol2 of
+                            Nil -> False
+                            Bin ri2 _ rd2 -> ri ri2 && rd rd2
+
+
+
+{-- Ejercicio 19
+Se desea modelar en Haskell los árboles con información en las hojas (y sólo en ellas). Para esto introduciremos
+el siguiente tipo:
+data AIH a = Hoja a | BinAIH (AIH a) (AIH a)
+
+a) Definir el esquema de recursión estructural foldAIH y dar su tipo. Por tratarse del primer esquema de
+recursión que tenemos para este tipo, se permite usar recursión explícita.
+
+b) Escribir las funciones altura :: AIH a -> Integer y tamaño :: AIH a -> Integer.
+Considerar que la altura de una hoja es 1 y el tamaño de un AIH es su cantidad de hojas.
+
+c) Definir la lista (infinita) de todos los AIH cuyas hojas tienen tipo (). 
+Se recomienda definir una función auxiliar. Para este ejercicio se permite utilizar recursión explícita.
+
+d) Explicar por qué la recursión utilizada en el punto anterior no es estructural
+--}
+
+data AIH a = Hoja a | BinAIH (AIH a) (AIH a) deriving Show
+
+
+foldAIH :: (a -> b) -> 
+           (b -> b -> b) ->
+            AIH a ->
+            b
+foldAIH fHoja fB arbol = case arbol of 
+                            Hoja a -> fHoja a
+                            (BinAIH i d) -> fB (rec i) (rec d)
+                        where rec = foldAIH fHoja fB
+
+
+alturaAIH :: AIH a -> Integer
+alturaAIH = foldAIH (\_ -> 1) (\ri rd -> 1 + max ri rd)
+
+
+tamaño :: AIH a -> Integer
+tamaño = foldAIH (\_ -> 1) (\ri rd -> ri + rd)
+--tamaño de un AIH es su cantidad de hojas
+
+todosLosAIH :: [AIH ()]
+todosLosAIH = concatMap arbolesAIHDeTamaño [1 ..]
+
+arbolesAIHDeTamaño :: Integer -> [AIH ()]
+arbolesAIHDeTamaño 1 = [Hoja ()]
+arbolesAIHDeTamaño n = [BinAIH izq der | k <- [1 .. n-1]
+                                   , izq <- arbolesAIHDeTamaño k
+                                   , der <- arbolesAIHDeTamaño (n - k) ]
+-- La recursion se va haciendo sobre el parametro n de tipo Integer, por ende no se va recorriendo las subestructuras de AIH
+
+{-- Ejercicio 20 (Opcional)
+i. Definir el tipo RoseTree de árboles no vacíos, con una cantidad indeterminada de hijos para cada nodo.
+
+ii. Escribir el esquema de recursión estructural para RoseTree. Importante escribir primero su tipo.
+
+iii. Usando el esquema definido, escribir las siguientes funciones:
+a) hojas, que dado un RoseTree, devuelva una lista con sus hojas ordenadas de izquierda a derecha,
+según su aparición en el RoseTree.
+
+b) distancias, que dado un RoseTree, devuelva las distancias de su raíz a cada una de sus hojas.
+
+c) altura, que devuelve la altura de un RoseTree (la cantidad de nodos de la rama más larga). Si el
+RoseTree es una hoja, se considera que su altura es 1
+--}
+
+data RoseTree a = Rose a [RoseTree a] deriving Show
+
+foldRoseTree :: (a -> [b] -> b) -> RoseTree a -> b
+foldRoseTree f (Rose hoja hijos) = f hoja (recSobreRoses hijos)
+    where recSobreRoses = map (foldRoseTree f)
+
+hojasRoseTree :: RoseTree a -> [a]
+hojasRoseTree = foldRoseTree fHojas
+    where fHojas rosa hijosRosa | null hijosRosa = [rosa]
+                                | otherwise = concat hijosRosa
+--Si no tiene hijos (hijosRec viene de una lista vacía de hijos → es una hoja)
+-- el resultado es [x] (esta hoja es la única hoja de este "subárbol").
+--Si tiene hijos: el resultado son todas las hojas de todos los hijos, concatenadas en orden (izquierda a derecha). 
+-- El valor rosa del nodo actual no se incluye, porque no es una hoja (tiene hijos).
+
+distanciasRT :: RoseTree a -> [Int]
+distanciasRT = foldRoseTree fHoja
+  where
+    fHoja rosa hijosRec | null hijosRec = [0]
+                        | otherwise     = concatMap (map (+1)) hijosRec
+
+alturaRT :: RoseTree a -> Int
+alturaRT = foldRoseTree fHoja
+  where
+    fHoja :: a -> [Int] -> Int
+    fHoja rosa hijosRec
+      | null hijosRec = 1
+      | otherwise     = 1 + maximum hijosRec
+-- maximum :: [Int] -> Int --toma el mayor elemento de una lista (no vacía) 
