@@ -821,3 +821,68 @@ alturaRT = foldRoseTree fHoja
       | null hijosRec = 1
       | otherwise     = 1 + maximum hijosRec
 -- maximum :: [Int] -> Int --toma el mayor elemento de una lista (no vacía) 
+
+
+
+{-- Ejercicio 21 (Opcional) - Hash - Pendiente
+
+
+Se desea representar conjuntos mediante Hashing abierto (chain addressing). El Hashing abierto consta de
+dos funciones: una función de Hash, que dado un elemento devuelve un valor entero (el cual se espera que no se
+repita con frecuencia), y una tabla de Hash, que dado un número entero devuelve los elementos del conjunto a
+los que la función de Hash asignó dicho número (es decir, la preimagen de la función de Hash para ese número).
+Los representaremos en Haskell de la siguiente manera:
+data HashSet a = Hash (a -> Integer) (Integer -> [a])
+Por contexto de uso, vamos a suponer que la tabla de Hash es una función total, que devuelve listas vacías
+para los números que no corresponden a elementos del conjunto. Este es un invariante que deberá preservarse
+en todas las funciones que devuelvan conjuntos.
+Definir las siguientes funciones:
+i. vacío :: (a -> Integer) -> HashSet a, que devuelve un conjunto vacío con la función de Hash indicada.
+ii. pertenece :: Eq a => a -> HashSet a -> Bool, que indica si un elemento pertenece a un conjunto. Es
+decir, si se encuentra en la lista obtenida en la tabla de Hash para el número correspondiente a la función
+de Hash del elemento.
+Por ejemplo:
+pertenece 5 $ agregar 1 $ agregar 2 $ agregar 1 $ vacío (flip mod 5) devuelve False.
+pertenece 2 $ agregar 1 $ agregar 2 $ agregar 1 $ vacío (flip mod 5) devuelve True.
+iii. agregar :: Eq a => a -> HashSet a -> HashSet a, que agrega un elemento a un conjunto. Si el elemento ya estaba en el conjunto, se debe devolver el conjunto sin modificaciones.
+iv. intersección :: Eq a => HashSet a -> HashSet a -> HashSet a que, dados dos conjuntos, devuelve un conjunto con la misma función de Hash del primero y con los elementos que pertenecen a ambos
+conjuntos a la vez.
+v. foldr1(no relacionada con los conjuntos). Dar el tipo y definir la función foldr1 para listas sin usar
+recursión explícita, recurriendo a alguno de los esquemas de recursión conocidos.
+Se recomienda usar la función error :: String -> a para el caso de la lista vacía
+--}
+
+{-- Ejercicio 22 (Tipo parcial) - Buffer - Pendiente
+
+El siguiente tipo de datos sirve para representar un buffer con historia que permite escribir o leer en cualquiera
+de sus posiciones (las posiciones tienen tipo Int). El tipo del buffer es paramétrico en el tipo de los contenidos
+que se pueden guardar en él. Si se escribe dos veces en la misma posición, el nuevo contenido pisa al anterior
+(por simplicidad). La lectura elimina el contenido leído.2
+data Buffer a = Empty | Write Int a (Buffer a) | Read Int (Buffer a)
+Definimos el siguiente buffer para los ejemplos:
+buf = Write 1 “a” $ Write 2 “b” $ Write 1 “c” $ Empty
+i. Dar el tipo y definir la función foldBuffer y recBuffer, que implementan respectivamente los esquemas
+de recursión estructural y primitiva para el tipo Buffer a. Solo en este inciso se permite usar recursión
+explícita.
+ii. Definir la función posicionesOcupadas::Buffer a -> [Int], que lista las posiciones ocupadas en un
+buffer (sin posiciones repetidas).
+Por ejemplo: posicionesOcupadas buf ❀ [1, 2]
+iii. Definir la función contenido::Int -> Buffer a -> Maybe a, que devuelva el contenido de una posición
+en un buffer si hay algo en ella, y Nothing en caso contrario.
+Por ejemplo:
+contenido 1 buf ❀ Just “a”.
+contenido (-2) buf ❀ Nothing.
+contenido 1 (Read 1 buf) ❀ Nothing.
+iv. Definir la función puedeCompletarLecturas::Buffer a -> Bool, que indique si todas las lecturas pueden completarse exitosamente (es decir, si cada vez que se intenta leer una posición, hay algo escrito en
+ella).
+Por ejemplo:
+puedeCompletarLecturas (Read 1 Empty) ❀ False.
+puedeCompletarLecturas (Read 1 buf) ❀ True.
+puedeCompletarLecturas (Read 1 $ Read 1 buf) ❀ False.
+v. Definir la función deshacer::Buffer a -> Int -> Buffer a, que dados un buffer y un número natural
+n (es decir, un Int que por contexto de uso no es negativo), deshaga las últimas n operaciones del buffer,
+sacando los n constructores más externos para obtener un buffer como el original antes de realizar dichas
+operaciones. Si se realizaron menos de n operaciones, el resultado debe quedar vacío.
+Por ejemplo: deshacer buf 2 ❀ Write 1 “c” Empty.
+Pista: aprovechar la currificación y utilizar evaluación parcial.
+--}
